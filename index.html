@@ -10,6 +10,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161b);--panel:light-dark(#f3f4f6,#1c1f26);--line:light-dark(#dcdfe5,#2d313a);--ink:light-dark(#1a1e26,#e9ebef);--mute:light-dark(#5f6673,#9ca3ae);--acc:light-dark(#1f5fd1,#7ea9ff);--today:light-dark(#fff4cc,#332d16);--warn:light-dark(#b3361f,#ff9580)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
@@ -64,15 +65,34 @@ td.td .cell.em:not(:disabled){background:var(--today)}
 .msg{font-size:14px;color:var(--warn);min-height:20px;margin:4px 0}
 dl.info{display:grid;grid-template-columns:6em 1fr;gap:6px 10px;margin:0 0 14px}dl.info dt{color:var(--mute)}dl.info dd{margin:0;font-weight:600}
 .hint{font-size:13px;color:var(--mute)}
+.modes{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel);margin-bottom:14px}
+.mode{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-weight:600;color:var(--mute)}
+.mode[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mode:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:16px 0 4px;margin-top:8px}
+.mtools select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px;max-width:100%}
+.notes{display:grid;gap:12px;margin-top:6px}
+.note{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--bg)}
+.note h3{margin:0;font-size:19px;line-height:1.35}
+.note .meta{color:var(--mute);font-size:14px;margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.note .body{white-space:pre-wrap;word-break:break-word;line-height:1.75}
+.note .acts{margin-top:12px}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
+.f textarea{min-height:220px;line-height:1.6;resize:vertical}
+.dlg.wide{width:min(640px,100%)}
 @media(max-width:600px){.grid .pc{width:56px}.grid .pc small{display:none}table.grid{border-spacing:3px}.cell.bk b{font-size:14px}.cell.bk span{font-size:12px}.grid th{font-size:14px}.day{min-width:calc(56px + var(--n) * 84px)}.row2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.dlg{animation:up .18s ease-out}@keyframes up{from{transform:translateY(10px);opacity:0}}}
 </style>
 </head>
 <body>
 <div class="band">
+  <div class="modes" role="tablist" id="modes">
+    <button class="mode" role="tab" data-m="room" aria-selected="true">특별실 예약</button>
+    <button class="mode" role="tab" data-m="meet" aria-selected="false">부장회의 결과</button>
+  </div>
   <header>
     <div>
-      <h1>특별실 예약</h1>
+      <h1 id="title">특별실 예약</h1>
       <p class="sub" id="range">이번 주</p>
     </div>
     <div class="nav">
@@ -82,15 +102,20 @@ dl.info{display:grid;grid-template-columns:6em 1fr;gap:6px 10px;margin:0 0 14px}
     </div>
   </header>
   <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="mtools" id="mtools" hidden>
+    <label><span class="hint" style="display:block;margin-bottom:2px">회의 결과가 있는 주 바로가기</span><select id="weekSel" aria-label="회의 결과가 있는 주 바로가기"></select></label>
+    <button class="btn pri" id="addNote">+ 회의 결과 올리기</button>
+  </div>
   <div class="status" id="status" role="status"></div>
   <main id="main"></main>
-  <p class="foot">빈 칸을 누르면 예약하고, 색칠된 칸을 누르면 내용을 보거나 취소할 수 있어요. 다른 선생님이 입력한 예약도 몇 초 안에 자동으로 반영됩니다. 지난 날짜와 주말은 예약할 수 없고, 예약 취소는 그 예약을 입력한 기기·브라우저에서만 할 수 있어요.</p>
+  <p class="foot" id="footM" hidden>◀ 이전 / 다음 ▶ 으로 주를 넘기거나, 위의 '바로가기'에서 회의 결과가 있는 주를 골라 볼 수 있어요. 수정·삭제는 그 글을 올린 기기·브라우저에서만 할 수 있어요.</p>
+  <p class="foot" id="footR">빈 칸을 누르면 예약하고, 색칠된 칸을 누르면 내용을 보거나 취소할 수 있어요. 다른 선생님이 입력한 예약도 몇 초 안에 자동으로 반영됩니다. 지난 날짜와 주말은 예약할 수 없고, 예약 취소는 그 예약을 입력한 기기·브라우저에서만 할 수 있어요.</p>
 </div>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <script>
 {
 /* ===== 설정: 특별실과 교시는 여기서 고치면 됩니다 ===== */
-const ROOMS=['어울림실','컴퓨터실','행복나눔 1실','행복나눔 2실','행복나눔 3실','행복나눔 4실','행복나눔 5실'];
+const ROOMS=['어울림실','컴퓨터실','행복나눔1실','요가실','시청각실','AI실'];
 const PERIODS=[['1교시','09:00~09:40'],['2교시','09:50~10:30'],['3교시','10:40~11:20'],['4교시','11:30~12:10'],['5교시','13:00~13:40'],['6교시','13:50~14:30'],['방과후','14:40~16:30']].map(([n,t])=>({n,t}));
 const SUPABASE_URL='https://rwuxndvdzvpfgrldpzmi.supabase.co';
 const SUPABASE_KEY='sb_publishable_iweVU_2st89Hq01dq2hRjQ_vHa9m4Ju'; /* 브라우저 공개용 키 */
@@ -129,6 +154,7 @@ let rooms=ROOMS.slice(),periods=PERIODS.slice();
 let tab=0,week=monday(new Date()),day=todayS;
 if([0,6].includes(parse(day).getDay()))day=ymd(monday(parse(day)));
 let bookings=new Map(),range=['',''],loading=0,ok=false;
+let mode=location.hash==='#meeting'?'meet':'room',mweek=monday(new Date()),notes=[],notesOk=false,notesLoading=0;
 
 const color=r=>{const i=rooms.indexOf(r);return COLORS[(i<0?r.length:i)%COLORS.length]};
 const setStatus=(t,warn)=>{const s=$('#status');s.textContent=t||'';s.className='status'+(warn?' warn':'')};
@@ -138,7 +164,7 @@ async function fetchRange(from,to,quiet){
   if(!quiet&&!ok)setStatus('예약 현황을 불러오는 중…');
   try{
     const rows=await api('bookings?select=id,date,room,pi,period,cls,teacher,purpose,created_at&date=gte.'+from+'&date=lte.'+to+'&order=date');
-    if(id!==loading)return;
+    if(id!==loading||mode!=='room')return;
     bookings=new Map();
     rows.forEach(v=>bookings.set(keyOf(v.date,v.room,v.pi),v));
     const first=!ok;ok=true;if(first||!quiet)setStatus('');draw();
@@ -151,8 +177,8 @@ function curRange(){
   const w=tab>=0?week:monday(parse(day));
   return [ymd(w),ymd(add(w,4))];
 }
-function render(){range=curRange();draw();fetchRange(range[0],range[1])}
-function refresh(){if(document.hidden||!ov.hidden)return;fetchRange(range[0],range[1],true)}
+function render(){if(mode==='meet')return renderMeet();range=curRange();draw();fetchRange(range[0],range[1])}
+function refresh(){if(document.hidden||!ov.hidden)return;if(mode==='meet')return loadNotes(true);fetchRange(range[0],range[1],true)}
 setInterval(refresh,REFRESH_MS);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 
@@ -181,18 +207,24 @@ function draw(){
   $('#main').innerHTML=h;
 }
 function shift(n){
+  if(mode==='meet'){mweek=add(mweek,7*n);return renderMeet()}
   if(tab>=0)week=add(week,7*n);
   else{let d=parse(day);do{d=add(d,n)}while([0,6].includes(d.getDay()));day=ymd(d)}
   render();
 }
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
-$('#now').onclick=()=>{week=monday(new Date());const t=new Date();day=[0,6].includes(t.getDay())?ymd(monday(t)):todayS;render()};
+$('#now').onclick=()=>{week=monday(new Date());mweek=monday(new Date());const t=new Date();day=[0,6].includes(t.getDay())?ymd(monday(t)):todayS;render()};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t;if(t<0&&tab>=0){const td=parse(todayS);day=(week<=td&&td<=add(week,4))?todayS:ymd(week)}if(t>=0&&tab<0)week=monday(parse(day));tab=t;render()};
 $('#main').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
-  if(b.dataset.a==='new')openNew(b.dataset.d,b.dataset.r,+b.dataset.p);else openShow(b.dataset.k)};
+  const a=b.dataset.a;
+  if(a==='new')openNew(b.dataset.d,b.dataset.r,+b.dataset.p);
+  else if(a==='show')openShow(b.dataset.k);
+  else if(a==='edit')openNote(notes.find(n=>n.id===b.dataset.id));
+  else if(a==='del')delNote(b);
+  else if(a==='write')openNote(null)};
 
 const ov=$('#ov'),dlg=$('#dlg');
-const open=html=>{dlg.innerHTML=html;ov.hidden=false;const f=dlg.querySelector('input:not([type=checkbox]),button');if(f)f.focus()};
+const open=html=>{dlg.classList.remove('wide');dlg.innerHTML=html;ov.hidden=false;const f=dlg.querySelector('input:not([type=checkbox]),button');if(f)f.focus()};
 const close=()=>{ov.hidden=true;dlg.innerHTML=''};
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
@@ -266,7 +298,96 @@ function openShow(k){
   };
 }
 
-render();
+/* ===== 부장회의 결과 ===== */
+let mineNotes=new Set(load('sr-mine-notes',[]));
+const saveMineNotes=()=>save('sr-mine-notes',[...mineNotes].slice(-500));
+const wkLabel=w=>{const e=add(w,4);return `${w.getFullYear()}년 ${w.getMonth()+1}/${w.getDate()}(월) ~ ${e.getMonth()+1}/${e.getDate()}(금)`};
+async function loadNotes(quiet){
+  const id=++notesLoading;
+  if(!quiet&&!notesOk)setStatus('회의 결과를 불러오는 중…');
+  try{
+    const rows=await api('meetings?select=id,meeting_date,title,content,author,created_at,updated_at&order=meeting_date.desc,created_at.desc');
+    if(id!==notesLoading)return;
+    notes=rows||[];const first=!notesOk;notesOk=true;if(first||!quiet)setStatus('');
+    if(mode==='meet')drawMeet();
+  }catch(e){if(id!==notesLoading)return;setStatus('회의 결과를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',true)}
+}
+function drawMeet(){
+  const from=ymd(mweek),to=ymd(add(mweek,6));
+  $('#range').textContent=wkLabel(mweek)+(from<=todayS&&todayS<=to?' · 이번 주':'');
+  const weeks=new Map();
+  notes.forEach(n=>{const k=ymd(monday(parse(n.meeting_date)));weeks.set(k,(weeks.get(k)||0)+1)});
+  if(!weeks.has(from))weeks.set(from,0);
+  const ks=[...weeks.keys()].sort().reverse();
+  $('#weekSel').innerHTML=ks.map(k=>`<option value="${k}" ${k===from?'selected':''}>${esc(wkLabel(parse(k)))}${weeks.get(k)?' · '+weeks.get(k)+'건':' · 없음'}</option>`).join('');
+  const list=notes.filter(n=>n.meeting_date>=from&&n.meeting_date<=to).sort((a,b)=>a.meeting_date<b.meeting_date?-1:a.meeting_date>b.meeting_date?1:0);
+  if(!notesOk){$('#main').innerHTML='';return}
+  if(!list.length){$('#main').innerHTML=`<div class="empty">이 주에는 올라온 회의 결과가 없어요.<br><br><button class="btn" data-a="write">+ 이 주 회의 결과 올리기</button></div>`;return}
+  $('#main').innerHTML='<div class="notes">'+list.map(n=>{const d=parse(n.meeting_date),can=mineNotes.has(n.id);
+    const edited=n.updated_at&&n.created_at&&(new Date(n.updated_at)-new Date(n.created_at)>60000);
+    return `<article class="note"><h3>${esc(n.title)}</h3><div class="meta"><span>📅 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})</span><span>✍️ ${esc(n.author)}</span>${edited?'<span>수정됨</span>':''}</div><div class="body">${esc(n.content)}</div>${can?`<div class="acts"><button class="btn" data-a="edit" data-id="${n.id}">수정</button><button class="btn del" data-a="del" data-id="${n.id}">삭제</button></div>`:''}</article>`}).join('')+'</div>';
+}
+function renderMeet(){drawMeet();loadNotes()}
+$('#weekSel').onchange=e=>{mweek=parse(e.target.value);drawMeet()};
+$('#addNote').onclick=()=>openNote(null);
+function openNote(n){
+  const me=load('sr-me',{});
+  const from=ymd(mweek),to=ymd(add(mweek,4));
+  const defDate=n?n.meeting_date:(from<=todayS&&todayS<=to?todayS:from);
+  open(`<h2>${n?'회의 결과 수정':'부장회의 결과 올리기'}</h2><form id="nf" novalidate>
+  <div class="row2"><div class="f"><label for="nD">회의 날짜</label><input type="date" id="nD" value="${esc(defDate)}"></div>
+  <div class="f"><label for="nA">작성자</label><input id="nA" maxlength="20" placeholder="예: 교무부장" value="${esc(n?n.author:(me.author||me.teacher||''))}"></div></div>
+  <div class="f"><label for="nT">제목</label><input id="nT" maxlength="80" placeholder="예: 12월 1주 부장회의 결과" value="${esc(n?n.title:'')}"></div>
+  <div class="f"><label for="nC">내용</label><textarea id="nC" maxlength="8000" placeholder="협의 안건과 결과를 적어 주세요.">${esc(n?n.content:'')}</textarea></div>
+  <p class="msg" id="nM" role="alert"></p>
+  <div class="acts"><button type="button" class="btn" id="nX">닫기</button><button type="submit" class="btn pri" id="nS">${n?'수정 저장':'올리기'}</button></div></form>`);
+  dlg.classList.add('wide');
+  $('#nX').onclick=close;
+  $('#nf').onsubmit=async e=>{e.preventDefault();const M=$('#nM');
+    const date=$('#nD').value,author=$('#nA').value.trim(),title=$('#nT').value.trim(),content=$('#nC').value.trim();
+    if(!date)return M.textContent='회의 날짜를 골라 주세요.';
+    if(!author)return M.textContent='작성자를 적어 주세요.';
+    if(!title)return M.textContent='제목을 적어 주세요.';
+    if(!content)return M.textContent='내용을 적어 주세요.';
+    const meSave=load('sr-me',{});meSave.author=author;save('sr-me',meSave);
+    $('#nS').disabled=true;M.textContent='저장하는 중…';
+    try{
+      if(n){
+        const okU=await api('rpc/update_meeting',{method:'POST',body:JSON.stringify({p_id:n.id,p_token:token,p_date:date,p_title:title,p_content:content,p_author:author})});
+        if(okU!==true)throw new Error('not owner');
+      }else{
+        const rows=await api('meetings?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({meeting_date:date,title,content,author,owner_token:token})});
+        if(rows&&rows[0]){mineNotes.add(rows[0].id);saveMineNotes()}
+      }
+      mweek=monday(parse(date));close();await loadNotes(true);drawMeet();setStatus(n?'회의 결과를 수정했어요.':'회의 결과를 올렸어요.');
+    }catch(err){$('#nS').disabled=false;M.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}
+  };
+}
+async function delNote(b){
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='정말 삭제할까요?';return}
+  b.disabled=true;
+  try{
+    const okD=await api('rpc/delete_meeting',{method:'POST',body:JSON.stringify({p_id:b.dataset.id,p_token:token})});
+    if(okD!==true)throw new Error('not owner');
+    mineNotes.delete(b.dataset.id);saveMineNotes();await loadNotes(true);drawMeet();setStatus('회의 결과를 삭제했어요.');
+  }catch(e){b.disabled=false;setStatus('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',true)}
+}
+
+/* ===== 화면 전환 ===== */
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.m===m)));
+  const meet=m==='meet';
+  $('#title').textContent=meet?'부장회의 결과':'특별실 예약';
+  document.title=meet?'부장회의 결과':'특별실 예약';
+  $('#tabs').hidden=meet;$('#mtools').hidden=!meet;$('#footM').hidden=!meet;$('#footR').hidden=meet;
+  $('#prev').textContent=meet?'◀ 이전 주':'◀ 이전';$('#next').textContent=meet?'다음 주 ▶':'다음 ▶';
+  try{history.replaceState(null,'',meet?'#meeting':location.pathname)}catch(e){}
+  setStatus('');render();
+}
+$('#modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)};
+
+setMode(mode);
 }
 </script>
 </body>
