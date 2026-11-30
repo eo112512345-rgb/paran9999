@@ -141,7 +141,7 @@ async function fetchRange(from,to,quiet){
     if(id!==loading)return;
     bookings=new Map();
     rows.forEach(v=>bookings.set(keyOf(v.date,v.room,v.pi),v));
-    ok=true;setStatus('');draw();
+    const first=!ok;ok=true;if(first||!quiet)setStatus('');draw();
   }catch(e){
     if(id!==loading)return;
     setStatus('예약 현황을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',true);
