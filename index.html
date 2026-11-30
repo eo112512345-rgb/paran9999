@@ -318,6 +318,7 @@ function drawMeet(){
   const weeks=new Map();
   notes.forEach(n=>{const k=ymd(monday(parse(n.meeting_date)));weeks.set(k,(weeks.get(k)||0)+1)});
   if(!weeks.has(from))weeks.set(from,0);
+  const thisW=ymd(monday(new Date()));if(!weeks.has(thisW))weeks.set(thisW,0);
   const ks=[...weeks.keys()].sort().reverse();
   $('#weekSel').innerHTML=ks.map(k=>`<option value="${k}" ${k===from?'selected':''}>${esc(wkLabel(parse(k)))}${weeks.get(k)?' · '+weeks.get(k)+'건':' · 없음'}</option>`).join('');
   const list=notes.filter(n=>n.meeting_date>=from&&n.meeting_date<=to).sort((a,b)=>a.meeting_date<b.meeting_date?-1:a.meeting_date>b.meeting_date?1:0);
